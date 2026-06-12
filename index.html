@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Saldos EDS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --petrol:#0C1514;--panel:#0A1211;--amber:#FFB200;--bg:#EEF0EC;--card:#FFF;
+    --ink:#0C1514;--muted:#5F6B66;--line:#DCE2DD;--green:#0F6B5C;--green-soft:#E4F1ED;
+    --red:#D63A3A;--red-soft:#FBE7E7;--r:16px;--shadow:0 1px 2px rgba(12,21,20,.06),0 8px 24px rgba(12,21,20,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;min-height:100dvh}
+  .num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .wrap{max-width:520px;margin:0 auto;padding:0 16px 96px;min-height:100dvh}
+  button{font-family:inherit;cursor:pointer;border:none;background:none}
+  input,select{font-family:inherit;font-size:16px}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em}
+  .logo{width:34px;height:34px;border-radius:9px;background:var(--petrol);display:grid;place-items:center;flex:none}
+  .logo span{color:var(--amber);font-weight:800;font-size:18px;font-family:"JetBrains Mono",monospace}
+  .role-tag{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:5px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted)}
+  .switch{font-size:13px;font-weight:600;color:var(--green);padding:8px 6px}
+  h1{font-size:26px;font-weight:800;letter-spacing:-.03em;margin:6px 0 2px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+  .pad{padding:18px}
+  label.fld{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 6px}
+  .input{width:100%;padding:14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;outline:none}
+  .input:focus{border-color:var(--green)}
+  select.input{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235F6B66' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 12px center}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;border-radius:13px;font-weight:700;font-size:16px;transition:transform .06s,opacity .15s}
+  .btn:active{transform:scale(.985)}
+  .btn-amber{background:var(--amber);color:#1a1304}
+  .btn-dark{background:var(--petrol);color:#fff}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+  .btn-danger{background:var(--red-soft);color:var(--red)}
+  .btn[disabled]{opacity:.4;pointer-events:none}
+  .choose{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+  .choose .big{display:flex;align-items:center;gap:16px;padding:22px;border-radius:18px;text-align:left}
+  .choose .big .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;flex:none;font-size:24px}
+  .choose .big h3{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em}
+  .choose .big p{margin:2px 0 0;font-size:13.5px;opacity:.8}
+  .c-islero{background:var(--petrol);color:#fff}.c-islero .ic{background:rgba(255,178,0,.16);color:var(--amber)}
+  .c-admin{background:#fff;border:1.5px solid var(--line);color:var(--ink)}.c-admin .ic{background:var(--green-soft);color:var(--green)}
+  .pump{background:var(--panel);border-radius:20px;padding:22px;position:relative;overflow:hidden;border:1px solid #14211f}
+  .pump::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% -10%,rgba(255,178,0,.10),transparent 60%);pointer-events:none}
+  .pump .emp{color:#7e918c;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+  .pump .lbl{color:#5f726d;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+  .pump .saldo{color:var(--amber);font-size:44px;font-weight:800;line-height:1.05;margin-top:6px;text-shadow:0 0 18px rgba(255,178,0,.35)}
+  .pump .saldo.neg{color:#ff6b6b;text-shadow:0 0 18px rgba(255,80,80,.35)}
+  .pump .meta{display:flex;gap:18px;margin-top:14px;color:#7e918c;font-size:12.5px}
+  .pump .meta b{color:#c8d4d0;font-weight:700}
+  .pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .pill{padding:9px 13px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:600;font-size:14px}
+  .pill.on{background:var(--petrol);color:#fff;border-color:var(--petrol)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:none}
+  .row .l{min-width:0}.row .t{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .d{color:var(--muted);font-size:12.5px;margin-top:1px}
+  .row .amt{font-weight:700;white-space:nowrap}
+  .amt.in{color:var(--green)}.amt.out{color:var(--red)}
+  .tabs{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:5px;margin:4px 0 16px}
+  .tab{flex:1;text-align:center;padding:10px 4px;border-radius:10px;font-weight:700;font-size:13.5px;color:var(--muted)}
+  .tab.on{background:var(--petrol);color:#fff}
+  .stat{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+  .stat:last-child{border:none}.stat .k{color:var(--muted);font-size:14px}.stat .v{font-weight:700}
+  .empcard{display:flex;justify-content:space-between;align-items:center;padding:15px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:10px}
+  .empcard .n{font-weight:700}.empcard .nit{color:var(--muted);font-size:12.5px}
+  .s{font-weight:800;font-size:18px}.s.pos{color:var(--green)}.s.zero{color:var(--muted)}.s.negs{color:var(--red)}
+  .note{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+  .warn{background:var(--red-soft);color:#9a2727;border-radius:12px;padding:12px 14px;font-size:13.5px;font-weight:600;margin-top:12px}
+  .ok{background:var(--green-soft);color:#0a4d41;border-radius:12px;padding:12px 14px;font-size:13.5px;font-weight:600;margin-top:12px}
+  .scrim{position:fixed;inset:0;background:rgba(12,21,20,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .scrim.show{display:flex}
+  .sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));animation:up .22s ease}
+  @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+  .sheet h3{margin:0 0 4px;font-size:20px;font-weight:800;letter-spacing:-.02em}
+  .confirm-line{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .confirm-line:last-of-type{border:none}.confirm-line .k{color:var(--muted)}.confirm-line .v{font-weight:700}
+  .big-after{font-size:30px;font-weight:800;text-align:center;margin:10px 0 2px}
+  .empty{text-align:center;color:var(--muted);padding:28px 16px;font-size:14px}
+  .hide{display:none!important}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--petrol);color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;font-size:14px;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+  .toast.show{opacity:1}
+  .toast.err{background:var(--red)}
+  .center{min-height:80dvh;display:flex;flex-direction:column;justify-content:center}
+  .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:r 1s linear infinite;margin:30px auto}
+  @keyframes r{to{transform:rotate(360deg)}}
+  code{background:#f1f3f0;padding:2px 6px;border-radius:6px;font-family:"JetBrains Mono",monospace;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="spin"></div></div>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====================================================================
+   CONFIGURACIÓN — pega aquí los datos de tu proyecto Supabase
+   (los encuentras en Supabase → Project Settings → API)
+==================================================================== */
+const SUPABASE_URL = "https://bknyonzjvyuwliyecvgf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_rzafiLoA6jhGgclss_wm9Q_6HzjV_z9";
+const NOMBRE_EDS = "Mi EDS";
+/* ==================================================================== */
+
+const $=id=>document.getElementById(id);
+const peso=n=>new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(n||0);
+const onlyDigits=s=>(s||"").toString().replace(/[^\d]/g,"");
+const grp=s=>{const d=onlyDigits(s);return d?Number(d).toLocaleString("es-CO"):"";};
+window.grp=grp;
+function fechaCorta(t){const d=new Date(t);return d.toLocaleDateString("es-CO",{day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit"});}
+function toast(t,err){const el=$("toast");el.textContent=t;el.className="toast show"+(err?" err":"");setTimeout(()=>el.className="toast",2200);}
+function openSheet(h){$("sheet").innerHTML=h;$("scrim").classList.add("show");}
+function closeSheet(){$("scrim").classList.remove("show");}
+$("scrim").addEventListener("click",e=>{if(e.target.id==="scrim")closeSheet();});
+
+const configured = SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length>20;
+let sb=null;
+if(configured) sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+const S={ role:null, empId:null, islero:null, tab:"empresas", isAdmin:false,
+          saldos:[], isleros:[], recientes:[] };
+
+/* ---------------- arranque ---------------- */
+(async function init(){
+  if(!configured) return renderSetup();
+  const {data}=await sb.auth.getSession();
+  S.isAdmin=!!data.session;
+  render();
+})();
+
+function render(){
+  if(!configured) return renderSetup();
+  if(S.role===null) return renderChoose();
+  if(S.role==="islero") return renderIslero();
+  if(S.role==="admin") return renderAdmin();
+}
+
+/* ---------------- pantalla de configuración ---------------- */
+function renderSetup(){
+  $("app").innerHTML=`
+    <div class="top"><div class="brand"><div class="logo"><span>⛽</span></div>${NOMBRE_EDS}</div></div>
+    <h1>Falta conectar la base de datos</h1>
+    <p class="sub">Abre este archivo con un editor de texto y pega tus datos de Supabase arriba del todo.</p>
+    <div class="card pad">
+      <p style="margin:0 0 10px;font-weight:700">En el archivo, reemplaza:</p>
+      <p style="margin:6px 0"><code>SUPABASE_URL</code> → la URL de tu proyecto</p>
+      <p style="margin:6px 0"><code>SUPABASE_ANON_KEY</code> → tu llave <b>anon public</b></p>
+      <p class="note">Los encuentras en Supabase → Project Settings → API. Revisa el archivo de instrucciones para el paso a paso.</p>
+    </div>`;
+}
+
+/* ---------------- elegir rol ---------------- */
+function renderChoose(){
+  $("app").innerHTML=`
+    <div class="top"><div class="brand"><div class="logo"><span>⛽</span></div>${NOMBRE_EDS}</div></div>
+    <h1>¿Quién va a entrar?</h1>
+    <p class="sub">Cada perfil ve solo lo que necesita.</p>
+    <div class="choose">
+      <button class="big c-islero" onclick="enterIslero()"><div class="ic">⛽</div>
+        <div><h3>Soy islero</h3><p>Consulta el saldo y registra el tanqueo.</p></div></button>
+      <button class="big c-admin" onclick="enterAdmin()"><div class="ic">🔐</div>
+        <div><h3>Soy administrador</h3><p>Registra abonos y revisa todo.</p></div></button>
+    </div>
+    <p class="note">El islero solo puede <b>agregar</b> tanqueos: no puede editarlos ni borrarlos. Esa regla la protege el servidor.</p>`;
+}
+function topBar(tag){
+  return `<div class="top"><div class="brand"><div class="logo"><span>⛽</span></div>${NOMBRE_EDS}</div>
+    <div style="display:flex;align-items:center;gap:6px"><span class="role-tag">${tag}</span>
+    <button class="switch" onclick="leave()">Salir</button></div></div>`;
+}
+async function leave(){ S.role=null; render(); }
+
+/* ====================== ISLERO ====================== */
+async function enterIslero(){
+  S.role="islero";
+  $("app").innerHTML=`<div class="spin"></div>`;
+  try{
+    const [{data:sal},{data:isl}]=await Promise.all([
+      sb.from("saldos").select("*"),
+      sb.from("opciones").select("valor").eq("tipo","islero")
+    ]);
+    S.saldos=sal||[]; S.isleros=(isl||[]).map(x=>x.valor);
+    if(!S.empId) S.empId=S.saldos[0]?.id||null;
+    if(!S.islero) S.islero=S.isleros[0]||"";
+    await loadRecientes();
+    renderIslero();
+  }catch(e){ toast("Error cargando datos",true); console.error(e); }
+}
+async function loadRecientes(){
+  if(!S.empId){S.recientes=[];return;}
+  const {data}=await sb.from("consumos").select("*").eq("empresa_id",S.empId).order("fecha",{ascending:false}).limit(5);
+  S.recientes=data||[];
+}
+function empSaldo(id){return S.saldos.find(e=>e.id===id)||null;}
+
+function renderIslero(){
+  const e=empSaldo(S.empId);
+  const sal=e?e.saldo:0;
+  $("app").innerHTML=`
+    ${topBar("Islero")}
+    <label class="fld">Empresa que va a tanquear</label>
+    <select class="input" id="empSel" onchange="changeEmp(this.value)">
+      ${S.saldos.map(x=>`<option value="${x.id}" ${x.id===S.empId?"selected":""}>${x.nombre}</option>`).join("")}
+    </select>
+    <div style="height:14px"></div>
+    <div class="pump">
+      <div class="emp">${e?e.nombre:"Sin empresa"}</div>
+      <div class="lbl">Saldo disponible</div>
+      <div class="saldo num ${sal<0?"neg":""}">${peso(sal)}</div>
+      <div class="meta"><div>Abonado<br><b class="num">${peso(e?e.abonado:0)}</b></div>
+        <div>Consumido<br><b class="num">${peso(e?e.consumido:0)}</b></div></div>
+    </div>
+    <label class="fld">Tú eres</label>
+    <div class="pill-row">
+      ${S.isleros.map(n=>`<button class="pill ${n===S.islero?"on":""}" onclick="S.islero=this.textContent;renderIslero()">${n}</button>`).join("")||'<span class="note">Agrega isleros desde el panel de administrador.</span>'}
+    </div>
+    <label class="fld">¿Cuánto tanqueó? (en pesos)</label>
+    <input class="input num" id="montoIn" inputmode="numeric" placeholder="0" oninput="this.value=grp(this.value)" style="font-size:22px;font-weight:700">
+    <label class="fld">Placa (opcional)</label>
+    <input class="input" id="placaIn" placeholder="ABC-123" style="text-transform:uppercase">
+    <div style="height:16px"></div>
+    <button class="btn btn-amber" onclick="confirmTanqueo()">Registrar tanqueo</button>
+    <div style="margin:24px 0 4px"><strong style="font-size:15px">Últimos tanqueos</strong></div>
+    <div class="card pad" style="padding:6px 14px">
+      ${S.recientes.length?S.recientes.map(m=>`<div class="row">
+        <div class="l"><div class="t">${m.placa||"Tanqueo"}</div><div class="d">${fechaCorta(m.fecha)} · ${m.islero||""}</div></div>
+        <div class="amt out num">−${peso(m.monto)}</div></div>`).join(""):`<div class="empty">Sin tanqueos de esta empresa.</div>`}
+    </div>
+    <p class="note">Una vez registrado, no se puede editar ni borrar. Si hubo un error, avísale al administrador.</p>`;
+}
+async function changeEmp(id){ S.empId=id; await loadRecientes(); renderIslero(); }
+
+function confirmTanqueo(){
+  const e=empSaldo(S.empId);
+  const monto=Number(onlyDigits($("montoIn").value));
+  const placa=$("placaIn").value.trim().toUpperCase();
+  if(!e){toast("Selecciona una empresa");return;}
+  if(!S.islero){toast("Selecciona quién eres");return;}
+  if(!monto){toast("Escribe el monto");return;}
+  const antes=e.saldo, despues=antes-monto, insuf=despues<0;
+  openSheet(`
+    <h3>Confirmar tanqueo</h3>
+    <div class="confirm-line"><span class="k">Empresa</span><span class="v">${e.nombre}</span></div>
+    <div class="confirm-line"><span class="k">Placa</span><span class="v">${placa||"—"}</span></div>
+    <div class="confirm-line"><span class="k">Islero</span><span class="v">${S.islero}</span></div>
+    <div class="confirm-line"><span class="k">Saldo actual</span><span class="v num">${peso(antes)}</span></div>
+    <div class="confirm-line"><span class="k">Tanqueo</span><span class="v num">−${peso(monto)}</span></div>
+    <div class="big-after num" style="color:${insuf?"var(--red)":"var(--green)"}">${peso(despues)}</div>
+    <div class="lbl" style="text-align:center;color:var(--muted);font-size:12px;letter-spacing:.1em;text-transform:uppercase">Saldo después</div>
+    ${insuf?`<div class="warn">⚠️ El saldo quedaría en negativo. Confirma solo si autorizas tanquear a crédito.</div>`:""}
+    <div style="height:16px"></div>
+    <button class="btn ${insuf?"btn-danger":"btn-amber"}" id="cBtn" onclick="doTanqueo(${monto},'${placa}')">${insuf?"Tanquear de todos modos":"Confirmar"}</button>
+    <div style="height:8px"></div><button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button>`);
+}
+async function doTanqueo(monto,placa){
+  $("cBtn").disabled=true; $("cBtn").textContent="Guardando...";
+  const {error}=await sb.from("consumos").insert({empresa_id:S.empId,monto,placa:placa||null,islero:S.islero});
+  if(error){toast("No se pudo guardar",true);console.error(error);$("cBtn").disabled=false;return;}
+  closeSheet(); toast("Tanqueo registrado");
+  const {data}=await sb.from("saldos").select("*"); S.saldos=data||[];
+  await loadRecientes(); renderIslero();
+}
+
+/* ====================== ADMIN ====================== */
+async function enterAdmin(){
+  if(S.isAdmin){ S.role="admin"; S.tab="empresas"; return loadAdmin(); }
+  openSheet(`
+    <h3>Entrar como administrador</h3>
+    <label class="fld">Correo</label><input class="input" id="logEmail" inputmode="email" autocomplete="username">
+    <label class="fld">Contraseña</label><input class="input" id="logPass" type="password" autocomplete="current-password">
+    <div id="logErr" class="warn hide"></div>
+    <div style="height:14px"></div>
+    <button class="btn btn-green" id="logBtn" onclick="doLogin()">Entrar</button>
+    <div style="height:8px"></div><button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button>`);
+  setTimeout(()=>$("logEmail").focus(),100);
+}
+async function doLogin(){
+  $("logBtn").disabled=true;
+  const email=$("logEmail").value.trim(), password=$("logPass").value;
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  if(error){const el=$("logErr");el.textContent="Correo o contraseña incorrectos.";el.classList.remove("hide");$("logBtn").disabled=false;return;}
+  S.isAdmin=true; closeSheet(); S.role="admin"; S.tab="empresas"; loadAdmin();
+}
+async function adminLogout(){ await sb.auth.signOut(); S.isAdmin=false; S.role=null; render(); }
+
+async function loadAdmin(){
+  $("app").innerHTML=`<div class="spin"></div>`;
+  try{
+    const [{data:sal},{data:isl},{data:cta}]=await Promise.all([
+      sb.from("saldos").select("*"),
+      sb.from("opciones").select("*").eq("tipo","islero"),
+      sb.from("opciones").select("*").eq("tipo","cuenta")
+    ]);
+    S.saldos=sal||[]; S.optIsleros=isl||[]; S.optCuentas=cta||[];
+    renderAdmin();
+  }catch(e){toast("Error cargando",true);console.error(e);}
+}
+function renderAdmin(){
+  $("app").innerHTML=`
+    ${topBar("Admin")}
+    <div class="tabs">
+      ${[["empresas","Empresas"],["abono","Abono"],["movs","Movimientos"],["ajustes","Ajustes"]]
+        .map(([k,l])=>`<button class="tab ${S.tab===k?"on":""}" onclick="S.tab='${k}';renderAdmin()">${l}</button>`).join("")}
+    </div><div id="tb"></div>`;
+  if(S.tab==="empresas") tabEmpresas();
+  if(S.tab==="abono") tabAbono();
+  if(S.tab==="movs") tabMovs();
+  if(S.tab==="ajustes") tabAjustes();
+}
+function tabEmpresas(){
+  const tot=S.saldos.reduce((s,e)=>s+Number(e.saldo),0);
+  $("tb").innerHTML=`
+    <div class="card pad" style="margin-bottom:16px">
+      <div class="stat"><span class="k">Empresas</span><span class="v num">${S.saldos.length}</span></div>
+      <div class="stat"><span class="k">Saldo total en abonos</span><span class="v num" style="color:var(--green)">${peso(tot)}</span></div>
+    </div>
+    ${S.saldos.map(e=>{const s=Number(e.saldo);const cls=s>0?"pos":s<0?"negs":"zero";
+      return `<div class="empcard"><div><div class="n">${e.nombre}</div><div class="nit">NIT ${e.nit||"—"}</div></div>
+      <div style="text-align:right"><div class="s ${cls} num">${peso(s)}</div>
+      <button class="switch" style="padding:2px 0" onclick="editEmpresa('${e.id}')">Editar</button></div></div>`;}).join("")
+      ||`<div class="empty">No hay empresas.</div>`}
+    <button class="btn btn-dark" onclick="newEmpresa()">+ Nueva empresa</button>`;
+}
+function newEmpresa(){
+  openSheet(`<h3>Nueva empresa</h3>
+    <label class="fld">Nombre</label><input class="input" id="nNom">
+    <label class="fld">NIT (opcional)</label><input class="input" id="nNit" inputmode="numeric">
+    <label class="fld">Primer abono (opcional)</label><input class="input num" id="nIni" inputmode="numeric" placeholder="0" oninput="this.value=grp(this.value)">
+    <div style="height:16px"></div><button class="btn btn-green" id="nBtn" onclick="saveEmpresa()">Guardar</button>
+    <div style="height:8px"></div><button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button>`);
+}
+async function saveEmpresa(){
+  const nombre=$("nNom").value.trim(); if(!nombre){toast("Escribe el nombre");return;}
+  $("nBtn").disabled=true;
+  const ini=Number(onlyDigits($("nIni").value));
+  const {data,error}=await sb.from("empresas").insert({nombre,nit:$("nNit").value.trim()||null}).select().single();
+  if(error){toast("No se pudo crear",true);$("nBtn").disabled=false;return;}
+  if(ini>0) await sb.from("abonos").insert({empresa_id:data.id,monto:ini,cuenta:"Saldo inicial",referencia:"Apertura"});
+  closeSheet(); toast("Empresa creada"); loadAdmin();
+}
+function editEmpresa(id){
+  const e=S.saldos.find(x=>x.id===id);
+  openSheet(`<h3>Editar empresa</h3>
+    <label class="fld">Nombre</label><input class="input" id="eNom" value="${e.nombre}">
+    <label class="fld">NIT</label><input class="input" id="eNit" value="${e.nit||""}">
+    <div style="height:16px"></div><button class="btn btn-green" onclick="updEmpresa('${id}')">Guardar cambios</button>
+    <div style="height:8px"></div><button class="btn btn-danger" onclick="delEmpresa('${id}')">Eliminar empresa</button>
+    <div style="height:8px"></div><button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button>`);
+}
+async function updEmpresa(id){
+  const {error}=await sb.from("empresas").update({nombre:$("eNom").value.trim(),nit:$("eNit").value.trim()||null}).eq("id",id);
+  if(error){toast("Error",true);return;} closeSheet(); toast("Guardado"); loadAdmin();
+}
+async function delEmpresa(id){
+  const {error}=await sb.from("empresas").delete().eq("id",id);
+  if(error){toast("Error",true);return;} closeSheet(); toast("Eliminada"); loadAdmin();
+}
+function tabAbono(){
+  $("tb").innerHTML=`<div class="card pad">
+    <label class="fld">Empresa</label>
+    <select class="input" id="aEmp">${S.saldos.map(e=>`<option value="${e.id}">${e.nombre}</option>`).join("")}</select>
+    <label class="fld">Monto del abono</label>
+    <input class="input num" id="aMonto" inputmode="numeric" placeholder="0" oninput="this.value=grp(this.value)" style="font-size:22px;font-weight:700">
+    <label class="fld">¿A qué cuenta llegó?</label>
+    <select class="input" id="aCuenta">${S.optCuentas.map(c=>`<option>${c.valor}</option>`).join("")||"<option>Caja</option>"}</select>
+    <label class="fld">Referencia (opcional)</label><input class="input" id="aRef" placeholder="N.º de transferencia…">
+    <div style="height:16px"></div><button class="btn btn-green" id="aBtn" onclick="saveAbono()">Registrar abono</button>
+  </div><p class="note">El abono sube el saldo de inmediato. El islero ve el nuevo saldo, pero nunca la cuenta ni la referencia.</p>`;
+}
+async function saveAbono(){
+  const monto=Number(onlyDigits($("aMonto").value)); if(!monto){toast("Escribe el monto");return;}
+  $("aBtn").disabled=true;
+  const {error}=await sb.from("abonos").insert({empresa_id:$("aEmp").value,monto,cuenta:$("aCuenta").value,referencia:$("aRef").value.trim()||null});
+  if(error){toast("No se pudo registrar",true);$("aBtn").disabled=false;return;}
+  toast("Abono registrado · "+peso(monto)); S.tab="movs"; loadAdmin();
+}
+async function tabMovs(){
+  $("tb").innerHTML=`<div class="spin"></div>`;
+  const [{data:ab},{data:co}]=await Promise.all([
+    sb.from("abonos").select("*, empresas(nombre)").order("fecha",{ascending:false}).limit(100),
+    sb.from("consumos").select("*, empresas(nombre)").order("fecha",{ascending:false}).limit(100)
+  ]);
+  const movs=[...(ab||[]).map(m=>({...m,tipo:"abono"})),...(co||[]).map(m=>({...m,tipo:"consumo"}))]
+    .sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+  $("tb").innerHTML=`<div class="card pad" style="padding:6px 14px">
+    ${movs.length?movs.map(m=>{const ab=m.tipo==="abono";const en=m.empresas?m.empresas.nombre:"—";
+      return `<div class="row"><div class="l"><div class="t">${en}</div>
+      <div class="d">${fechaCorta(m.fecha)} · ${ab?("Abono → "+(m.cuenta||"")+(m.referencia?" · "+m.referencia:"")):("Tanqueo "+(m.placa||"")+" · "+(m.islero||""))}</div></div>
+      <div class="amt ${ab?"in":"out"} num">${ab?"+":"−"}${peso(m.monto)}</div></div>`;}).join(""):`<div class="empty">Sin movimientos.</div>`}
+  </div>`;
+}
+function tabAjustes(){
+  $("tb").innerHTML=`
+    <div class="card pad">
+      <strong>Isleros</strong>
+      <div class="pill-row" style="margin:10px 0">
+        ${S.optIsleros.map(o=>`<span class="pill">${o.valor} <button onclick="delOpcion('${o.id}')" style="color:var(--red);font-weight:800;margin-left:4px">×</button></span>`).join("")||'<span class="note">Ninguno aún.</span>'}
+      </div>
+      <div class="inline2" style="display:flex;gap:8px">
+        <input class="input" id="newIsl" placeholder="Nombre del islero">
+        <button class="btn btn-ghost" style="width:auto;padding:14px 18px" onclick="addOpcion('islero','newIsl')">Agregar</button>
+      </div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card pad">
+      <strong>Cuentas donde recibes abonos</strong>
+      <div class="pill-row" style="margin:10px 0">
+        ${S.optCuentas.map(o=>`<span class="pill">${o.valor} <button onclick="delOpcion('${o.id}')" style="color:var(--red);font-weight:800;margin-left:4px">×</button></span>`).join("")||'<span class="note">Ninguna aún.</span>'}
+      </div>
+      <div class="inline2" style="display:flex;gap:8px">
+        <input class="input" id="newCta" placeholder="Ej: Bancolombia">
+        <button class="btn btn-ghost" style="width:auto;padding:14px 18px" onclick="addOpcion('cuenta','newCta')">Agregar</button>
+      </div>
+    </div>
+    <div style="height:16px"></div>
+    <button class="btn btn-danger" onclick="adminLogout()">Cerrar sesión de administrador</button>`;
+}
+async function addOpcion(tipo,inputId){
+  const valor=$(inputId).value.trim(); if(!valor)return;
+  const {error}=await sb.from("opciones").insert({tipo,valor});
+  if(error){toast("Error",true);return;} loadAdmin();
+}
+async function delOpcion(id){
+  const {error}=await sb.from("opciones").delete().eq("id",id);
+  if(error){toast("Error",true);return;} loadAdmin();
+}
+</script>
+</body>
+</html>
